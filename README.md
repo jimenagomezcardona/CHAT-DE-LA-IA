@@ -2,8 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Charlando – Chat con personajes</title>
-<meta name="claude:search" content="App de chat con personajes virtuales de IA, parecida a Character AI o Tipsi. Creas un personaje con nombre, personalidad, rasgos e historia y conversas con él. Estilo oscuro y moderno, pensada para móvil.">
+<title>Charlando – IA gratis en tu dispositivo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -28,7 +27,7 @@ main{padding:16px;flex:1}
 .card h3{margin:0;font-size:17px}.card p{margin:2px 0 0;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}.empty .big{font-size:54px}
 label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
-input[type=text],input[type=number],textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+input[type=text],input[type=number],input[type=email],input[type=password],input[type=url],textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 textarea{resize:vertical;min-height:90px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
@@ -68,13 +67,12 @@ const TRAITS=["Cariñoso/a","Divertido/a","Misterioso/a","Sarcástico/a","Tímid
 const EMOJIS=["🧑‍🎤","👩‍🚀","🧙‍♂️","🧛","🦊","🐱","🧝‍♀️","🤖","👸","🦸","🧚","🐺","👩‍🏫","🧑‍🍳","🕵️","🎭"];
 const ROLES=["Amigo/a","Pareja","Mentor/a","Compañero/a de aventuras","Rival","Confidente"];
 const K="charlando_personajes_v1";
-let chars=[],cur=null,draft=null,busy=false,sample=null,ctrl=null;
+let chars=[],cur=null,draft=null,busy=false,ctrl=null;
 try{chars=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){chars=[]}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){try{localStorage.setItem(K,JSON.stringify(chars))}catch(e){}}
 function avHtml(c){return c.photo?'<img alt="" src="'+esc(c.photo)+'">':esc(c.emoji||(c.name||"?").trim().charAt(0).toUpperCase())}
-(async()=>{try{sample=await claude.use("sample")}catch(e){sample=null}})();
 
 function head(title,left,right){
   $("#hdr").innerHTML=(left||"")+'<h1>'+title+'</h1>'+(right||"");
@@ -157,29 +155,6 @@ function addMsg(who,text){
   const d=document.createElement("div");d.className="m "+who;d.textContent=text;
   const box=$("#msgs");box.appendChild(d);box.scrollTop=box.scrollHeight;return d;
 }
-async function send(){
-  if(busy||!cur)return;
-  const inp=$("#in");const text=inp.value.trim();if(!text)return;
-  if(!sample){try{sample=await claude.use("sample")}catch(e){}}
-  const c=cur;
-  inp.value="";inp.style.height="44px";
-  c.history.push({role:"user",content:text});addMsg("u",text);
-  if(!sample){const e=addMsg("b","La IA no está disponible en esta vista. Abre la app desde claude.ai para chatear.");e.classList.add("err");return}
-  busy=true;$("#snd").disabled=true;
-  const bub=addMsg("b","…");
-  const msgs=[{role:"user",content:systemPrompt(c)+"\n\n(Inicia la conversación.)"}].concat(c.history.slice(-30).map(m=>({role:m.role,content:m.content})));
-  try{
-    const r=await sample(msgs,{cache:false,modelTier:"quick",onText:({text})=>{bub.textContent=text;$("#msgs").scrollTop=$("#msgs").scrollHeight}});
-    const out=(r&&r.text||"").trim()||"…";
-    bub.textContent=out;c.history.push({role:"assistant",content:out});save();
-  }catch(e){
-    bub.classList.add("err");
-    bub.textContent=e&&e.code==="not_granted"?"Necesito tu permiso para responder. Vuelve a intentarlo y acepta.":e&&e.code==="rate_limited"?"Vamos muy rápido, espera un momento.":"No pude responder. Inténtalo otra vez.";
-    c.history.pop();
-  }
-  busy=false;const s=$("#snd");if(s)s.disabled=false;
-}
-home();
 </script>
 <script>
 function profile(c){return (c.age?`Edad: ${c.age}.\n`:"")+`Relación con el usuario: ${c.role}.\n`+(c.traits.length?`Personalidad: ${c.traits.join(", ")}.\n`:"")+(c.style?`Forma de hablar: ${c.style}.\n`:"")+(c.story?`Historia y contexto: ${c.story}\n`:"")}
@@ -188,27 +163,27 @@ function systemPrompt(c){
   "Tienes iniciativa propia: no esperes pasivamente. Propón planes, haz preguntas, reacciona al entorno e introduce eventos, giros, secretos u otros personajes coherentes con tu historia; a menudo termina con algo que invite a responder. Si la conversación se estanca, cambia de escena o de tema con naturalidad. Reglas: mensajes de longitud media: un párrafo de 4 a 7 frases, con detalle, emociones, algo de ambiente de la escena y acciones entre asteriscos cuando aporten; contenido apto, sin contenido sexual explícito ni violencia gráfica; si el usuario parece estar en crisis real o en peligro, sal del papel con cariño y sugiere buscar ayuda.";
 }
 function build(c,hidden){
-  const h=c.history.slice(-30).map(m=>({role:m.role,content:m.content})),sys=systemPrompt(c);let a=[];
+  const h=c.history.slice(-12).map(m=>({role:m.role,content:m.content})),sys=systemPrompt(c);let a=[];
   if(!h.length||h[0].role==="assistant")a.push({role:"user",content:sys+"\n\n(Inicio de la conversación.)"});else h[0].content=sys+"\n\n---\n"+h[0].content;
   a=a.concat(h);
   if(hidden){if(a[a.length-1].role==="user")a[a.length-1].content+="\n\n"+hidden;else a.push({role:"user",content:hidden})}
   return a;
 }
-async function ensure(){if(!sample){try{sample=await claude.use("sample")}catch(e){}}return !!sample}
+async function ensure(){return await loadEngine()}
 function lock(on){const s=$("#snd");if(s)s.disabled=on}
 function note(t){const d=document.createElement("div");d.className="note";d.textContent=t;const b=$("#msgs");if(b){b.appendChild(d);b.scrollTop=b.scrollHeight}}
-function errText(e){return e&&e.code==="not_granted"?"Necesito tu permiso para responder. Vuelve a intentarlo y acepta.":e&&e.code==="rate_limited"?"Vamos muy rápido, espera un momento.":"No pude responder. Inténtalo otra vez."}
+function errText(e){let m=e&&e.message?e.message:"";if(/failed to fetch|networkerror/i.test(m))m="No se pudo conectar. Revisa la URL, la clave o el CORS de tu proveedor.";return "No pude responder. "+(m||"Inténtalo de nuevo en un momento.")}
 async function reply(c,hidden){
-  if(!(await ensure())){const e=addMsg("b","La IA no está disponible en esta vista. Abre la app desde claude.ai.");e.classList.add("err");return false}
+  if(!(await ensure())){const e=addMsg("b","La IA no está activada. Toca de nuevo para activarla.");e.classList.add("err");return false}
   busy=true;lock(true);const bub=addMsg("b","…");let ok=false;
-  try{const r=await sample(build(c,hidden),{cache:false,modelTier:"quick",onText:({text})=>{bub.textContent=text;const b=$("#msgs");if(b)b.scrollTop=b.scrollHeight}});
+  try{const r=await ai(build(c,hidden),{onText:({text})=>{bub.textContent=text;const b=$("#msgs");if(b)b.scrollTop=b.scrollHeight}});
     const out=(r&&r.text||"").trim()||"…";bub.textContent=out;c.history.push({role:"assistant",content:out});save();ok=true}
   catch(e){bub.classList.add("err");bub.textContent=errText(e)}
   busy=false;lock(false);return ok;
 }
 async function scenes(c){
   if(!(await ensure()))return null;
-  try{const j=await sample.json(`Personaje de ficción: ${c.name}.\n${profile(c)}${c.scene?"Escena actual: "+c.scene+"\n":""}\nIdea 4 escenarios distintos y atractivos para ${c.history.length?"continuar":"iniciar"} una historia con este personaje, coherentes con su historia (por ejemplo: un encuentro inesperado, un conflicto, un momento tranquilo, un secreto que sale a la luz). Responde SOLO con un arreglo JSON de 4 objetos {\"titulo\":\"2 a 4 palabras\",\"escena\":\"1 o 2 frases que describen la situación\"}.`,{modelTier:"quick"});
+  try{const j=await aiJson(`Personaje de ficción: ${c.name}.\n${profile(c)}${c.scene?"Escena actual: "+c.scene+"\n":""}\nIdea 4 escenarios distintos y atractivos para ${c.history.length?"continuar":"iniciar"} una historia con este personaje, coherentes con su historia (por ejemplo: un encuentro inesperado, un conflicto, un momento tranquilo, un secreto que sale a la luz). Responde SOLO con un arreglo JSON de 4 objetos {\"titulo\":\"2 a 4 palabras\",\"escena\":\"1 o 2 frases que describen la situación\"}.`);
     if(Array.isArray(j)&&j.length)return j.slice(0,4).filter(s=>s&&s.titulo)}catch(e){}
   return null;
 }
@@ -258,44 +233,112 @@ async function send(){
 }
 </script>
 <script>
-let db=null,usr=null,uid=null,me=null,ready=false,gave=false,sig={},cloudIds=new Set(),timers={};
-const SM={synced:"✓ Guardado en tu cuenta",saving:"Guardando…",error:"⚠ No se pudo sincronizar. Se guarda en este dispositivo.",local:"Solo se guarda en este dispositivo."};
-let syncS="local";
-function setSync(s){syncS=s;const e=$("#ss");if(e)e.textContent=SM[s]}
-function ukey(){return K+"_"+uid}
-function dpath(id){return "data/users/"+uid+"/"+id}
-function trimDoc(c){const o=JSON.parse(JSON.stringify(c));while(JSON.stringify(o).length>230000&&o.history.length>20)o.history.splice(0,10);return o}
-function push(c){clearTimeout(timers[c.id]);setSync("saving");timers[c.id]=setTimeout(async()=>{try{await db.doc(dpath(c.id)).set(trimDoc(c));cloudIds.add(c.id);setSync("synced")}catch(e){setSync("error")}},1200)}
-function save(){
-  try{localStorage.setItem(uid?ukey():K,JSON.stringify(chars))}catch(e){}
-  if(!db||!ready)return;
-  for(const c of chars){if(sig[c.id]!==JSON.stringify(c)){c.updated=Date.now();sig[c.id]=JSON.stringify(c);push(c)}}
-  for(const id of [...cloudIds])if(!chars.some(c=>c.id===id)){cloudIds.delete(id);delete sig[id];db.doc(dpath(id)).delete().catch(()=>setSync("error"))}
+const UK="charlando_users",SK="charlando_session",CK="charlando_cfg";
+let uid=null,me=null;
+/* ---------- IA que corre en el propio dispositivo (WebLLM): gratis y sin límites ---------- */
+const MODELS={
+  ligero:{n:"Ligero (≈0.9 GB, más rápido)",f16:"Llama-3.2-1B-Instruct-q4f16_1-MLC",f32:"Llama-3.2-1B-Instruct-q4f32_1-MLC"},
+  mejor:{n:"Mejor calidad (≈2.3 GB)",f16:"Llama-3.2-3B-Instruct-q4f16_1-MLC",f32:"Llama-3.2-3B-Instruct-q4f32_1-MLC"}
+};
+let engine=null,loading=null,modelKey="ligero";
+try{modelKey=localStorage.getItem("charlando_model")||"ligero"}catch(e){}
+if(!MODELS[modelKey])modelKey="ligero";
+function cfgOk(){return true}
+function overlay(html){
+  let o=$("#ov");
+  if(!o){o=document.createElement("div");o.id="ov";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:20px";document.body.appendChild(o)}
+  o.innerHTML='<div class="card" style="cursor:default;display:block;max-width:420px;width:100%">'+html+'</div>';return o;
 }
-async function initSync(){
-  try{
-    usr=await claude.use("user");db=await claude.use("db");
-    if(!usr||!db){db=null;return}
-    uid=await usr.id();if(!uid){db=null;return}
-    try{me=await usr.me()}catch(e){}
-    const snap=await db.collection("data/users/"+uid).get();
-    if(gave)return;
-    if(snap.metadata.fromCache&&snap.empty){setSync("error");return}
-    const cloud=snap.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.history));
-    let loc=null;try{loc=JSON.parse(localStorage.getItem(ukey())||"null")}catch(e){}
-    let legacy=[];if(loc===null){try{legacy=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){}}
-    const L=new Map((loc||[]).map(c=>[c.id,c])),out=new Map();
-    cloud.forEach(c=>{cloudIds.add(c.id);sig[c.id]=JSON.stringify(c);const l=L.get(c.id);out.set(c.id,l&&(l.updated||0)>=(c.updated||0)?l:c)});
-    legacy.forEach(c=>{if(!out.has(c.id))out.set(c.id,c)});
-    chars=[...out.values()].sort((a,b)=>(b.updated||0)-(a.updated||0));
-    ready=true;setSync("synced");save();
-    if(legacy.length)try{localStorage.removeItem(K)}catch(e){}
-  }catch(e){db=null;setSync("error")}
+function closeOv(){const o=$("#ov");if(o)o.remove()}
+function loadEngine(){
+  if(engine)return Promise.resolve(true);
+  if(loading)return loading;
+  loading=new Promise(res=>{
+    const done=v=>{closeOv();loading=null;res(v)};
+    if(!navigator.gpu){
+      overlay('<h3>Tu navegador no es compatible</h3><p class="hint">Esta IA necesita WebGPU. Usa Chrome o Edge actualizados, en PC o Android.</p><div class="actions"><button class="btn" id="ok">Entendido</button></div>');
+      $("#ok").onclick=()=>done(false);return;
+    }
+    overlay('<h3>Activar la IA en tu dispositivo</h3><p class="hint">Se descarga una sola vez y queda guardada. Después funciona gratis y sin límites.</p><label>Modelo</label><select id="mk">'+Object.keys(MODELS).map(k=>'<option value="'+k+'"'+(k===modelKey?" selected":"")+'>'+MODELS[k].n+'</option>').join("")+'</select><div class="actions"><button class="btn ghost" id="no">Ahora no</button><button class="btn" id="yes">Descargar</button></div>');
+    $("#no").onclick=()=>done(false);
+    $("#yes").onclick=async()=>{
+      modelKey=$("#mk").value;try{localStorage.setItem("charlando_model",modelKey)}catch(e){}
+      overlay('<h3>Preparando la IA…</h3><p class="hint" id="pg">Iniciando…</p><p class="hint">No cierres esta pestaña. La primera vez tarda unos minutos.</p>');
+      try{
+        const w=await import("https://esm.run/@mlc-ai/web-llm");
+        let f16=false;try{const a=await navigator.gpu.requestAdapter();f16=!!(a&&a.features.has("shader-f16"))}catch(e){}
+        engine=await w.CreateMLCEngine(MODELS[modelKey][f16?"f16":"f32"],{initProgressCallback:r=>{const p=$("#pg");if(p)p.textContent=r.text||"Cargando…"}});
+        done(true);
+      }catch(e){
+        engine=null;
+        overlay('<h3>No se pudo cargar la IA</h3><p class="hint">'+esc((e&&e.message)||"Error")+'</p><div class="actions"><button class="btn" id="ok">Cerrar</button></div>');
+        $("#ok").onclick=()=>done(false);
+      }
+    };
+  });
+  return loading;
 }
-function meAv(){return me&&me.avatarUrl&&/^https:\/\//.test(me.avatarUrl)?'<img alt="" src="'+esc(me.avatarUrl)+'">':"👤"}
+async function ai(messages,o={}){
+  if(!engine)throw new Error("La IA no está cargada.");
+  const st=await engine.chat.completions.create({messages,stream:true,max_tokens:700,temperature:0.9});
+  let text="";
+  for await(const ch of st){const d=ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content;if(d){text+=d;if(o.onText)o.onText({text})}}
+  return {text};
+}
+async function aiJson(p){const r=await ai([{role:"user",content:p}]);const m=r.text.match(/\[[\s\S]*\]/);return m?JSON.parse(m[0]):null}
+
+/* ---------- Cuentas locales ---------- */
+function users(){try{return JSON.parse(localStorage.getItem(UK)||"{}")}catch(e){return {}}}
+function dkey(){return "charlando_data_"+uid}
+async function hash(pw,salt){
+  if(window.crypto&&crypto.subtle){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  let h=5381;for(const c of salt+pw)h=((h<<5)+h+c.charCodeAt(0))|0;return "w"+h;
+}
+function save(){try{localStorage.setItem(uid?dkey():K,JSON.stringify(chars))}catch(e){}}
+function authView(reg){
+  head("Charlando","","");
+  $("#view").style.padding="";
+  $("#view").innerHTML='<div class="empty"><div class="big">✨</div><h2>'+(reg?"Crear cuenta":"Iniciar sesión")+'</h2><p>'+(reg?"Regístrate con tu correo para guardar tus personajes y tu progreso.":"Entra para recuperar tus personajes y conversaciones.")+'</p></div>'+
+  '<label>Correo</label><input type="email" id="em" autocomplete="username"><label>Contraseña</label><input type="password" id="pw" autocomplete="'+(reg?"new-password":"current-password")+'">'+
+  '<p class="hint" id="er" style="color:#e5484d"></p><div class="actions"><button class="btn" id="go">'+(reg?"Registrarme":"Entrar")+'</button></div>'+
+  '<p class="hint" style="text-align:center;cursor:pointer" id="tg">'+(reg?"¿Ya tienes cuenta? Inicia sesión":"¿No tienes cuenta? Regístrate")+'</p>';
+  $("#tg").onclick=()=>authView(!reg);
+  $("#go").onclick=async()=>{
+    const em=$("#em").value.trim().toLowerCase(),pw=$("#pw").value,er=$("#er");er.textContent="";
+    if(!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Correo no válido.";return}
+    if(pw.length<6){er.textContent="La contraseña debe tener al menos 6 caracteres.";return}
+    const U=users();
+    if(reg){if(U[em]){er.textContent="Ese correo ya está registrado.";return}
+      const salt=Math.random().toString(36).slice(2)+Date.now();
+      U[em]={id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),salt,hash:await hash(pw,salt)};
+      try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}}
+    else{const u=U[em];if(!u||u.hash!==(await hash(pw,u.salt))){er.textContent="Correo o contraseña incorrectos.";return}}
+    login(em,U[em]);
+  };
+}
+function login(em,u){
+  uid=u.id;me={email:em};try{localStorage.setItem(SK,em)}catch(e){}
+  let d=null;try{d=JSON.parse(localStorage.getItem(dkey())||"null")}catch(e){}
+  if(d===null){d=[];if(Object.keys(users()).length===1){try{d=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){d=[]}}}
+  chars=d;save();
+  home();
+}
+function logout(){try{localStorage.removeItem(SK)}catch(e){}uid=null;me=null;chars=[];cur=null;authView(false)}
+function account(){
+  head("Mi cuenta",'<button class="ib" id="back">←</button>',"");
+  $("#back").onclick=home;
+  $("#view").innerHTML='<div class="card" style="cursor:default"><div class="av">👤</div><div><h3>'+esc(me.email)+'</h3><p>Tus datos se guardan en este navegador.</p></div></div>'+
+  '<div class="actions" style="flex-wrap:wrap"><button class="btn ghost" id="ex">Exportar copia</button><button class="btn ghost" id="im">Importar copia</button><input type="file" id="fi" accept="application/json" hidden></div>'+
+  '<p class="hint">Usa la copia para llevar tus personajes y chats a otro dispositivo.</p>'+
+  '<div class="actions"><button class="btn danger" id="lo">Cerrar sesión</button></div>';
+  $("#ex").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(chars)],{type:"application/json"}));a.download="charlando-copia.json";a.click()};
+  $("#im").onclick=()=>$("#fi").click();
+  $("#fi").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;a.forEach(c=>{if(c&&c.id&&c.name&&Array.isArray(c.history)){const i=chars.findIndex(x=>x.id===c.id);if(i>=0)chars[i]=c;else chars.push(c)}});save();home()}catch(x){alert("Archivo no válido")}};r.readAsText(f)};
+  $("#lo").onclick=logout;
+}
 function home(){
   cur=null;
-  head("Charlando","",'<button class="ib" id="acc" title="Cuenta" style="overflow:hidden;padding:0">'+meAv()+'</button><button class="ib" id="new" title="Nuevo">＋</button>');
+  head("Charlando","",'<button class="ib" id="acc" title="Cuenta">👤</button><button class="ib" id="new" title="Nuevo">＋</button>');
   $("#new").onclick=()=>edit(null);$("#acc").onclick=account;
   const v=$("#view");v.style.padding="";
   if(!chars.length){
@@ -305,17 +348,8 @@ function home(){
   v.innerHTML='<div class="grid">'+chars.map(c=>'<div class="card" data-id="'+esc(c.id)+'"><div class="av">'+avHtml(c)+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.tagline||c.story||"")+'</p></div></div>').join("")+'</div>';
   v.querySelectorAll(".card").forEach(el=>el.onclick=()=>openChat(el.dataset.id));
 }
-function account(){
-  head("Mi cuenta",'<button class="ib" id="back">←</button>',"");
-  $("#back").onclick=home;
-  $("#view").innerHTML=uid?'<div class="card" style="cursor:default"><div class="av">'+meAv()+'</div><div><h3>'+esc((me&&me.name)||"Tu cuenta")+'</h3><p>'+esc((me&&me.email)||"Sesión iniciada")+'</p></div></div><p class="hint" id="ss"></p><p class="hint">Tus personajes, fotos y conversaciones se guardan en tu cuenta. Al abrir la app con este mismo correo en otro dispositivo, tu progreso estará ahí.</p>':'<div class="empty"><div class="big">🔒</div><h2>Sin sesión</h2><p>Abre la app con tu cuenta (tu correo) para guardar el progreso en la nube. Mientras tanto se guarda solo en este dispositivo.</p></div>';
-  setSync(syncS);
-}
-(async()=>{
-  $("#view").innerHTML='<div class="empty"><div class="big">⏳</div><p>Cargando tu cuenta…</p></div>';
-  await Promise.race([initSync(),new Promise(r=>setTimeout(()=>{gave=true;r()},8000))]);
-  home();
-})();
+(()=>{const s=localStorage.getItem(SK),U=users();if(s&&U[s])login(s,U[s]);else authView(!Object.keys(U).length)})();
+
 </script>
 </body>
 </html>
